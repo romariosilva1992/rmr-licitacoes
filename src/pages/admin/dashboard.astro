@@ -1,0 +1,90 @@
+---
+import '../styles/global.css';
+---
+<html lang="pt-br">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard — Portal</title>
+  </head>
+  <body class="min-h-screen bg-stone-50 p-6">
+    <main class="max-w-6xl mx-auto">
+      <header class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl font-bold">Admin Dashboard</h1>
+        <div>
+          <button id="logout" class="px-3 py-1 bg-stone-800 text-white rounded">Logout</button>
+        </div>
+      </header>
+
+      <section class="mb-8">
+        <h2 class="text-xl font-semibold mb-3">Livros enviados</h2>
+        <div id="books-list" class="bg-white rounded shadow p-4 overflow-auto">
+          <table class="w-full table-auto text-left">
+            <thead><tr><th>Id</th><th>Título</th><th>Autor</th><th>Ano</th><th>Arquivo</th><th>Actions</th></tr></thead>
+            <tbody id="books-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h2 class="text-xl font-semibold mb-3">Usuários</h2>
+        <div id="users-list" class="bg-white rounded shadow p-4 overflow-auto">
+          <table class="w-full table-auto text-left">
+            <thead><tr><th>Id</th><th>Email</th><th>Telefone</th><th>Nome</th><th>Admin</th><th>Ações</th></tr></thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script type="module">
+      const token = localStorage.getItem('token');
+      if (!token) { alert('Token ausente. Faça login em /admin/login'); window.location.href = '/admin/login'; }
+
+      async function api(path, opts={}){
+        opts.headers = Object.assign({}, opts.headers || {}, { 'Authorization': 'Bearer ' + token });
+        const res = await fetch(path, opts);
+        if (res.status === 401 || res.status === 403) { alert('Acesso negado. Faça login.'); localStorage.removeItem('token'); window.location.href = '/admin/login'; }
+        return res;
+      }
+
+      async function loadBooks(){
+        const res = await api('/api/admin/books');
+        const rows = await res.json();
+        const tb = document.getElementById('books-tbody'); tb.innerHTML = '';
+        rows.forEach(r => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${r.id}</td><td>${r.title||''}</td><td>${r.author||''}</td><td>${r.year||''}</td><td><a href="/uploads/${r.filename}" target="_blank">arquivo</a></td><td><button data-id="${r.id}" class="delete-book px-2 py-1 bg-red-500 text-white rounded">Excluir</button></td>`;
+          tb.appendChild(tr);
+        });
+        document.querySelectorAll('.delete-book').forEach(btn=> btn.addEventListener('click', async (e)=>{
+          if(!confirm('Confirma exclusão?')) return;
+          const id = btn.dataset.id;
+          const r = await api('/api/admin/books/'+id, { method: 'DELETE' });
+          if (r.ok) { loadBooks(); } else { alert('Erro'); }
+        }));
+      }
+
+      async function loadUsers(){
+        const res = await api('/api/admin/users');
+        const rows = await res.json();
+        const tb = document.getElementById('users-tbody'); tb.innerHTML = '';
+        rows.forEach(r => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${r.id}</td><td>${r.email||''}</td><td>${r.phone||''}</td><td>${r.name||''}</td><td>${r.is_admin? 'Sim':'Não'}</td><td><button data-id="${r.id}" class="delete-user px-2 py-1 bg-red-500 text-white rounded">Excluir</button></td>`;
+          tb.appendChild(tr);
+        });
+        document.querySelectorAll('.delete-user').forEach(btn=> btn.addEventListener('click', async (e)=>{
+          if(!confirm('Excluir usuário?')) return;
+          const id = btn.dataset.id;
+          const r = await api('/api/admin/users/'+id, { method: 'DELETE' });
+          if (r.ok) { loadUsers(); } else { alert('Erro'); }
+        }));
+      }
+
+      document.getElementById('logout').addEventListener('click', ()=>{ localStorage.removeItem('token'); window.location.href='/admin/login'; });
+
+      loadBooks(); loadUsers();
+    </script>
+  </body>
+</html>

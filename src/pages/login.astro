@@ -1,0 +1,174 @@
+---
+import '../styles/global.css';
+---
+<html lang="pt-br">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login — Meu Portal de Leitura</title>
+  </head>
+  <body class="min-h-screen bg-gradient-to-b from-stone-50 to-stone-100 flex items-center justify-center">
+    <main class="w-full max-w-xl p-8">
+      <div class="bg-white rounded-xl shadow-lg p-8">
+        <h1 class="text-3xl font-bold text-center mb-4">Entrar no Portal</h1>
+        <p class="text-center text-sm text-stone-500 mb-6">Acesse com email, celular ou redes sociais</p>
+
+        <div id="socials" class="flex gap-3 justify-center mb-6">
+          <button data-provider="google" class="px-4 py-2 bg-red-500 text-white rounded">Google</button>
+          <button data-provider="facebook" class="px-4 py-2 bg-blue-700 text-white rounded">Facebook</button>
+          <button data-provider="twitter" class="px-4 py-2 bg-sky-500 text-white rounded">Twitter</button>
+        </div>
+
+        <div class="flex items-center gap-4 mb-4">
+          <hr class="flex-1" />
+          <span class="text-sm text-stone-400">ou</span>
+          <hr class="flex-1" />
+        </div>
+
+        <div id="email-form" class="mb-4">
+          <label class="block mb-2">
+            <span class="text-sm">Email</span>
+            <input id="email" type="email" class="mt-1 block w-full border rounded px-3 py-2" />
+          </label>
+          <label class="block mb-4">
+            <span class="text-sm">Senha</span>
+            <input id="password" type="password" class="mt-1 block w-full border rounded px-3 py-2" />
+          </label>
+          <div class="flex justify-between items-center mb-4">
+            <button id="login-btn" class="px-4 py-2 bg-stone-800 text-white rounded">Entrar</button>
+            <a href="#" id="forgot-link" class="text-sm text-stone-500">Esqueci a senha</a>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="block mb-2">
+            <span class="text-sm">Entrar com número de celular</span>
+            <div class="flex gap-2 mt-1">
+              <input id="phone" placeholder="+5511999998888" class="flex-1 border rounded px-3 py-2" />
+              <button id="send-sms" class="px-4 py-2 bg-stone-700 text-white rounded">Enviar código</button>
+            </div>
+          </label>
+          <label class="block">
+            <span class="text-sm">Código</span>
+            <input id="sms-code" class="mt-1 block w-full border rounded px-3 py-2" />
+          </label>
+          <div class="mt-3">
+            <button id="verify-sms" class="px-4 py-2 bg-emerald-600 text-white rounded">Verificar código</button>
+          </div>
+        </div>
+
+        <p id="login-msg" class="text-sm text-center text-stone-600 mt-4"></p>
+      </div>
+
+      <!-- Forgot modal (very simple) -->
+      <div id="forgot-modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center">
+        <div class="bg-white p-6 rounded shadow-md w-full max-w-md">
+          <h3 class="text-xl font-semibold mb-3">Recuperar conta</h3>
+          <p class="text-sm text-stone-500 mb-3">Informe seu email ou telefone para receber um código.</p>
+          <input id="forgot-target" placeholder="seu@email.com ou +5511..." class="w-full border rounded px-3 py-2 mb-3" />
+          <div class="flex gap-3 justify-end">
+            <button id="forgot-cancel" class="px-3 py-2">Cancelar</button>
+            <button id="forgot-send" class="px-3 py-2 bg-stone-800 text-white rounded">Enviar código</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script type="module">
+      const loginBtn = document.getElementById('login-btn');
+      const emailEl = document.getElementById('email');
+      const passEl = document.getElementById('password');
+      const msg = document.getElementById('login-msg');
+      const socials = document.getElementById('socials');
+      const forgotLink = document.getElementById('forgot-link');
+      const forgotModal = document.getElementById('forgot-modal');
+      const forgotSend = document.getElementById('forgot-send');
+      const forgotCancel = document.getElementById('forgot-cancel');
+      const forgotTarget = document.getElementById('forgot-target');
+
+      // Disable social buttons if provider not configured on server
+      async function initSocials() {
+        try {
+          const res = await fetch('/api/auth/config');
+          const cfg = await res.json();
+          document.querySelectorAll('#socials button').forEach(btn => {
+            const provider = btn.dataset.provider;
+            if (!cfg[provider]) {
+              btn.disabled = true;
+              btn.classList.add('opacity-40', 'cursor-not-allowed');
+              btn.title = 'Provedor não configurado';
+            }
+          });
+        } catch (err) { console.warn('Could not load auth config', err); }
+      }
+
+      socials.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn || btn.disabled) return;
+        const provider = btn.dataset.provider;
+        // Redirect to OAuth route
+        window.location.href = `/api/auth/oauth/${provider}`;
+      });
+
+      initSocials();
+
+      loginBtn.addEventListener('click', async () => {
+        const btn = loginBtn;
+        btn.disabled = true;
+        msg.textContent = 'Entrando...';
+        try {
+          const res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: emailEl.value, password: passEl.value }) });
+          const j = await res.json().catch(() => ({}));
+          if (res.ok) {
+            localStorage.setItem('token', j.token);
+            msg.textContent = 'Logado com sucesso';
+            setTimeout(() => window.location.href = '/', 800);
+          } else if (res.status === 400) {
+            msg.textContent = j.error || 'Email ou senha inválidos';
+          } else if (res.status === 401) {
+            msg.textContent = j.error || 'Credenciais inválidas';
+          } else {
+            msg.textContent = j.error || 'Erro ao entrar';
+          }
+        } catch (err) {
+          msg.textContent = err.message || 'Erro de rede';
+        } finally { btn.disabled = false; }
+      });
+
+      document.getElementById('send-sms').addEventListener('click', async () => {
+        const phone = document.getElementById('phone').value;
+        if (!phone) { msg.textContent = 'Informe o telefone'; return; }
+        msg.textContent = 'Enviando código...';
+        const res = await fetch('/api/auth/send-code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target: phone, method: 'sms' }) });
+        const j = await res.json();
+        msg.textContent = res.ok ? 'Código enviado' : (j.error || 'Erro');
+      });
+
+      document.getElementById('verify-sms').addEventListener('click', async () => {
+        const phone = document.getElementById('phone').value;
+        const code = document.getElementById('sms-code').value;
+        if (!phone || !code) { msg.textContent = 'Informe telefone e código'; return; }
+        msg.textContent = 'Verificando...';
+        const res = await fetch('/api/auth/verify-code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target: phone, code }) });
+        const j = await res.json();
+        if (res.ok) {
+          localStorage.setItem('token', j.token);
+          msg.textContent = 'Logado com sucesso';
+          setTimeout(() => window.location.href = '/', 800);
+        } else msg.textContent = j.error || 'Erro';
+      });
+
+      forgotLink.addEventListener('click', (e) => { e.preventDefault(); forgotModal.classList.remove('hidden'); forgotModal.classList.add('flex'); });
+      forgotCancel.addEventListener('click', () => { forgotModal.classList.add('hidden'); forgotModal.classList.remove('flex'); });
+      forgotSend.addEventListener('click', async () => {
+        const target = forgotTarget.value;
+        if (!target) return;
+        const method = target.includes('@') ? 'email' : 'sms';
+        const res = await fetch('/api/auth/send-code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target, method }) });
+        const j = await res.json();
+        if (res.ok) { alert('Código enviado'); forgotModal.classList.add('hidden'); forgotModal.classList.remove('flex'); }
+        else alert(j.error || 'Erro');
+      });
+    </script>
+  </body>
+</html>

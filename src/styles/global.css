@@ -1,0 +1,99 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+:root {
+  --brand-500: #0ea5a4;
+  --brand-600: #0891b2;
+  --muted-500: #6b7280;
+  --bg-100: #fbfbfc;
+}
+
+html {
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: linear-gradient(180deg,#fbfbfc 0%, #f3f4f6 100%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+/* Page layout helpers */
+.container { max-width: 1200px; margin-left: auto; margin-right: auto; padding-left: 1rem; padding-right: 1rem; }
+.site-hero { background: linear-gradient(90deg,#0f766e 0%, #0891b2 100%); color: white; padding: 3.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.site-hero h1 { font-size: 1.75rem; letter-spacing: -0.02em; }
+
+.catalog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+@media (min-width: 640px) {
+  .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .catalog-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+.card-subtle { background: white; border-radius: 0.5rem; box-shadow: 0 1px 3px rgba(15,23,42,0.05); }
+.muted { color: #6b7280; }
+.sidebar { min-width: 220px; }
+
+/* Small utilities */
+.caption { font-size: 0.8125rem; color: #4b5563; }
+.truncate-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Improve image rendering for covers */
+.cover-img { object-fit: cover; width: 100%; height: 100%; display: block; }
+
+/* Book list specific */
+.book-list-item { border: 1px solid rgba(15,23,42,0.03); }
+.book-list-item .cover-img { height: 100%; width: 100%; display: block; }
+
+@media (max-width: 640px) {
+  .book-list-item { flex-direction: row; }
+  .book-list-item .w-28 { width: 84px; }
+}
+
+@media (max-width: 420px) {
+  .book-list-item { flex-direction: column; }
+  .book-list-item .w-28 { width: 100%; }
+}
+
+/* Focus ring for keyboard users */
+:where(a,button,input,select,textarea):focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(8,145,178,0.12); border-radius: 6px; }
+
+/* Small motion helpers */
+.rise { transform: translateY(0); transition: transform 240ms cubic-bezier(.2,.8,.2,1); }
+.rise-hover:hover { transform: translateY(-6px); }
+.fade { transition: opacity 220ms ease, transform 220ms ease; }
+.fade-up { transform: translateY(6px); opacity: 0; }
+.fade-up.in { transform: translateY(0); opacity: 1; }
+
+/* Improve typography */
+h1,h2,h3,h4 { color: #0f172a; }
+p, li { color: #334155; line-height: 1.5; }
+
+/* Responsive tweaks for main container when used directly */
+@media (min-width: 1280px) {
+  .container { max-width: 1180px; }
+}
+

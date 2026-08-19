@@ -1,0 +1,49 @@
+import '../../styles/global.css';
+<html lang="pt-br">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Login — Portal</title>
+  </head>
+  <body class="min-h-screen bg-stone-900 flex items-center justify-center">
+    <main class="w-full max-w-md p-8">
+      <div class="bg-white rounded-lg shadow p-6">
+        <h1 class="text-2xl font-bold mb-4">Área Administrativa</h1>
+        <p class="text-sm text-stone-600 mb-4">Faça login com sua conta de administrador</p>
+        <label class="block mb-2"><span class="text-sm">Email</span><input id="admin-email" class="mt-1 block w-full border rounded px-3 py-2" /></label>
+        <label class="block mb-4"><span class="text-sm">Senha</span><input id="admin-pass" type="password" class="mt-1 block w-full border rounded px-3 py-2" /></label>
+        <div class="flex justify-between items-center">
+          <button id="admin-login" class="px-4 py-2 bg-stone-800 text-white rounded">Entrar</button>
+          <a href="/login" class="text-sm text-stone-500">Voltar ao usuário</a>
+        </div>
+        <p id="admin-msg" class="text-sm mt-3 text-stone-600"></p>
+      </div>
+    </main>
+
+    <script type="module">
+      document.getElementById('admin-login').addEventListener('click', async () => {
+        const email = document.getElementById('admin-email').value;
+        const password = document.getElementById('admin-pass').value;
+        const msg = document.getElementById('admin-msg');
+        msg.textContent = 'Entrando...';
+        try {
+              const res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+              const j = await res.json().catch(() => ({}));
+              if (res.ok) {
+                if (!j.user) { msg.textContent = 'Resposta inválida do servidor'; return; }
+                if (!j.user.is_admin) { msg.textContent = 'Conta não é admin'; return; }
+                localStorage.setItem('token', j.token);
+                msg.textContent = 'Acesso concedido';
+                setTimeout(() => window.location.href = '/admin/dashboard', 600);
+              } else if (res.status === 401) {
+                msg.textContent = j.error || 'Credenciais inválidas';
+              } else if (res.status === 400) {
+                msg.textContent = j.error || 'Email e senha obrigatórios';
+              } else {
+                msg.textContent = j.error || 'Erro ao entrar';
+              }
+        } catch (err) { msg.textContent = err.message; }
+      });
+    </script>
+  </body>
+</html>

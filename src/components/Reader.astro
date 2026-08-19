@@ -1,0 +1,136 @@
+<div id="reader-overlay" class="fixed inset-0 bg-[#f4f1ea] z-50 flex-col" aria-hidden="true">
+  <header class="flex justify-between items-center p-4 bg-white shadow-sm border-b border-stone-200">
+    <button id="reader-close" class="text-stone-600 hover:text-black">✕ Fechar</button>
+    <div class="flex gap-4">
+      <button id="reader-decrease" class="px-3 py-1 border rounded text-xs">A-</button>
+      <button id="reader-increase" class="px-3 py-1 border rounded text-lg">A+</button>
+      <button id="reader-toggle-theme" class="px-3 py-1 border rounded bg-stone-800 text-white">Lua</button>
+      <a id="reader-download" class="px-3 py-1 border rounded bg-emerald-600 text-white text-sm" href="#" target="_blank" rel="noopener" style="display:none">Baixar</a>
+    </div>
+  </header>
+
+  <main id="book-content" class="flex-1 overflow-y-auto max-w-2xl mx-auto p-8 font-serif leading-relaxed text-stone-900 text-xl">
+    <h1 id="book-title" class="text-3xl mb-6 font-bold">Título do Capítulo</h1>
+    <div id="book-body">
+      <p>O conteúdo do seu livro ou HQ aparecerá aqui de forma limpa, sem distrações...</p>
+    </div>
+  </main>
+
+  <footer class="p-4 flex justify-between bg-white border-t border-stone-200">
+    <button id="reader-prev" class="text-stone-500">← Anterior</button>
+    <span id="reader-pager" class="text-sm text-stone-400">Página 1 de 1</span>
+    <button id="reader-next" class="text-stone-500">Próximo →</button>
+  </footer>
+</div>
+
+<style>
+  /* theme helpers */
+  .sepia-mode { background-color: #f4f1ea; color: #5f4b32; }
+  .dark-mode { background-color: #0b0b0b; color: #d1d1d1; }
+
+  /* overlay transitions */
+  #reader-overlay { display:flex; flex-direction:column; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .22s ease, visibility .22s ease; }
+  #reader-overlay.open { opacity:1; visibility:visible; pointer-events:auto; }
+</style>
+
+<script type="module">
+  // Simple client-side reader controller. Listens for `open-reader` events.
+  const overlay = document.getElementById('reader-overlay');
+  const closeBtn = document.getElementById('reader-close');
+  const incBtn = document.getElementById('reader-increase');
+  const decBtn = document.getElementById('reader-decrease');
+  const toggleThemeBtn = document.getElementById('reader-toggle-theme');
+  const downloadBtn = document.getElementById('reader-download');
+  const titleEl = document.getElementById('book-title');
+  const bodyEl = document.getElementById('book-body');
+  const contentEl = document.getElementById('book-content');
+  const pager = document.getElementById('reader-pager');
+
+  let state = { book: null, fontSize: 20, theme: 'sepia', page: 1, pages: 1 };
+
+  function openReader(book) {
+    state.book = book;
+    state.fontSize = 20;
+    state.page = 1;
+    state.pages = 1;
+    titleEl.textContent = book.title || 'Sem título';
+    // If the book provides HTML content, use it; otherwise show plain text.
+    if (book.contentHtml) {
+      bodyEl.innerHTML = book.contentHtml;
+    } else if (book.contentText) {
+      bodyEl.textContent = book.contentText;
+    } else {
+      bodyEl.innerHTML = '<p>Conteúdo indisponível.</p>';
+    }
+    contentEl.style.fontSize = state.fontSize + 'px';
+    // show overlay with transition
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+    setTimeout(updatePager, 80);
+    document.body.style.overflow = 'hidden';
+
+    // setup download link if file provided
+    if (book.file) { downloadBtn.href = book.file; downloadBtn.style.display = 'inline-block'; } else { downloadBtn.style.display = 'none'; }
+  }
+
+  function closeReader() {
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  function changeFontSize(delta) {
+    state.fontSize = Math.max(12, Math.min(40, state.fontSize + delta));
+    contentEl.style.fontSize = state.fontSize + 'px';
+  }
+
+  function toggleTheme() {
+    if (state.theme === 'sepia') state.theme = 'dark';
+    else if (state.theme === 'dark') state.theme = 'light';
+    else state.theme = 'sepia';
+
+    overlay.classList.remove('sepia-mode', 'dark-mode');
+    if (state.theme === 'sepia') overlay.classList.add('sepia-mode');
+    if (state.theme === 'dark') overlay.classList.add('dark-mode');
+  }
+
+  function updatePager() {
+    // compute pages as visible viewports
+    const total = Math.max(1, Math.ceil(contentEl.scrollHeight / Math.max(1, contentEl.clientHeight)));
+    state.pages = total;
+    const current = Math.min(total, Math.max(1, Math.ceil((contentEl.scrollTop || 0) / Math.max(1, contentEl.clientHeight)) + 1));
+    state.page = current;
+    const percent = Math.round(((contentEl.scrollTop || 0) / Math.max(1, contentEl.scrollHeight - contentEl.clientHeight)) * 100);
+    pager.textContent = `Página ${state.page} de ${state.pages}` + (isFinite(percent) ? ` • ${percent}%` : '');
+  }
+
+  // Wire up controls
+  closeBtn.addEventListener('click', closeReader);
+  incBtn.addEventListener('click', () => changeFontSize(2));
+  decBtn.addEventListener('click', () => changeFontSize(-2));
+  toggleThemeBtn.addEventListener('click', toggleTheme);
+
+  document.getElementById('reader-prev').addEventListener('click', () => {
+    contentEl.scrollBy({ top: -contentEl.clientHeight, behavior: 'smooth' });
+  });
+  document.getElementById('reader-next').addEventListener('click', () => {
+    contentEl.scrollBy({ top: contentEl.clientHeight, behavior: 'smooth' });
+  });
+
+  // Keyboard accessibility
+  window.addEventListener('keydown', (e) => {
+    if (!overlay.classList.contains('open')) return;
+    if (e.key === 'Escape') closeReader();
+    if (e.key === '+' || e.key === '=') changeFontSize(2);
+    if (e.key === '-') changeFontSize(-2);
+  });
+
+  // Listen for custom events to open the reader
+  window.addEventListener('open-reader', (ev) => {
+    openReader(ev.detail);
+  });
+
+  // update pager on scroll / resize
+  contentEl.addEventListener('scroll', updatePager);
+  window.addEventListener('resize', () => setTimeout(updatePager, 120));
+</script>

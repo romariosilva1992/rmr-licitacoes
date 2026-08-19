@@ -1,0 +1,1 @@
+"""RMR LICITAÇÕES package."""

@@ -1,0 +1,11 @@
+[
+  {
+    "url": "https://www.gov.br/compras/pt-br",
+    "titulo": "Exemplo de licitacao publica",
+    "orgao": "Orgao publico demonstrativo",
+    "modalidade": "Pregao eletronico",
+    "localizacao": "Brasil",
+    "data_abertura": "2026-08-20T10:00:00-03:00",
+    "resumo_ia": "Registro inicial para demonstrar o formato dos dados. Substitua pelos resultados coletados."
+  }
+]
