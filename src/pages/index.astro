@@ -1,0 +1,113 @@
+---
+import '../styles/global.css';
+import Reader from '../components/Reader.astro'
+import UploadForm from '../components/UploadForm.astro'
+import livros from '../content/livros.json'
+import BookCard from '../components/BookCard.astro'
+import BookListItem from '../components/BookListItem.astro'
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout>
+  <head>
+    <title>Meu Portal de Leitura</title>
+    <meta name="description" content="Portal simples para hospedar livros e ser um leitor estilo Kindle." />
+  </head>
+
+  <section class="site-hero">
+    <div class="container">
+      <h1 class="text-4xl font-bold mb-2">Meu Portal de Leitura</h1>
+      <p class="text-stone-100">Catálogo de livros digitais — explore, leia online ou faça upload do seu trabalho.</p>
+    </div>
+  </section>
+
+  <div class="flex items-center gap-3 mb-4">
+    <input id="q" placeholder="Buscar título ou autor" class="flex-1 border rounded px-3 py-2" />
+    <select id="limit" class="border rounded px-2 py-2">
+      <option value="12">12</option>
+      <option value="24" selected>24</option>
+      <option value="48">48</option>
+    </select>
+    <button id="search-btn" class="px-4 py-2 bg-stone-800 text-white rounded">Buscar</button>
+    <div class="ml-auto flex items-center gap-2">
+      <button id="prev-page" class="px-2 py-1 border rounded">Anterior</button>
+      <span id="page-info" class="text-sm text-stone-600">Página 1</span>
+      <button id="next-page" class="px-2 py-1 border rounded">Próxima</button>
+    </div>
+  </div>
+
+  <section id="books-grid" class="container mt-6 flex flex-col gap-4">
+    {livros.map((book) => (
+      <BookListItem book={book} />
+    ))}
+  </section>
+
+  <section class="mt-12 max-w-3xl">
+    <h2 class="text-2xl font-semibold mb-4">Área do Autor — Enviar seu livro</h2>
+    <UploadForm />
+  </section>
+
+  <Reader />
+
+  <script type="module">
+    const grid = document.getElementById('books-grid');
+    const placeholder = (title='Livro') => `https://via.placeholder.com/300x450?text=${encodeURIComponent(title)}`;
+
+    async function loadBooks(){
+      try{
+        const state = { page: 1, limit: 24, q: '', total: 0 };
+
+        const qEl = document.getElementById('q');
+        const limitEl = document.getElementById('limit');
+        const searchBtn = document.getElementById('search-btn');
+        const prevBtn = document.getElementById('prev-page');
+        const nextBtn = document.getElementById('next-page');
+        const pageInfo = document.getElementById('page-info');
+
+        async function loadBooks(page = 1) {
+          try {
+            state.page = page;
+            state.limit = Number(limitEl.value) || 24;
+            state.q = qEl.value || '';
+            const params = new URLSearchParams({ page: String(state.page), limit: String(state.limit) });
+            if (state.q) params.set('q', state.q);
+            const res = await fetch('/api/books?' + params.toString());
+            if (!res.ok) return;
+            const json = await res.json();
+            state.total = json.total || 0;
+            const rows = json.items || [];
+            const items = rows.map(r => ({ id: r.id, title: r.title, author: r.author, year: r.year, genre: r.genre, cover: placeholder(r.title || 'Livro'), file: r.filename ? `/uploads/${r.filename}` : null, description: r.summary || '' }));
+
+            grid.innerHTML = '';
+            items.forEach(book => {
+              const wrapper = document.createElement('div');
+              wrapper.className = 'book-list-item flex gap-4 items-start p-4 bg-white rounded-lg shadow-sm';
+              wrapper.innerHTML = `<div class="w-28 flex-shrink-0"><a class="block rounded overflow-hidden" href="${book.file || '#'}" target="_blank"><div class="aspect-[2/3] bg-stone-100 overflow-hidden rounded"><img src="${book.cover}" class="cover-img" alt="Capa de ${book.title}" /></div></a></div><div class="flex-1"><h3 class="text-lg font-semibold"><a class="hover:underline" href="${book.file || '#'}" target="_blank">${book.title || ''}</a></h3><p class="text-sm text-stone-600 mt-1">${book.author || '—'}</p><div class="mt-3 flex flex-wrap items-center gap-3 text-sm text-stone-500"><span class="px-2 py-1 rounded bg-stone-100">${book.genre || '—'}</span><span class="px-2 py-1 rounded bg-stone-100">${book.year || '—'}</span></div><p class="mt-3 text-sm text-stone-500">${book.description || ''}</p><div class="mt-4 flex items-center gap-3"><button class="px-3 py-1 bg-emerald-600 text-white rounded read-btn">Ler</button>${book.file ? `<a class="px-3 py-1 border rounded text-sm" href="${book.file}" target="_blank">Download</a>` : ''}</div></div>`;
+              const readBtn = wrapper.querySelector('.read-btn');
+              readBtn && readBtn.addEventListener('click', () => window.dispatchEvent(new CustomEvent('open-reader', { detail: book })));
+              grid.appendChild(wrapper);
+            });
+
+            // update pagination UI
+            const from = (state.page - 1) * state.limit + 1;
+            const to = Math.min(state.total, state.page * state.limit);
+            pageInfo.textContent = `Página ${state.page} — ${state.total} resultados (${from}-${to})`;
+            prevBtn.disabled = state.page <= 1;
+            nextBtn.disabled = state.page * state.limit >= state.total;
+          } catch (err) { console.warn('Erro carregando livros', err); }
+        }
+
+        searchBtn.addEventListener('click', () => loadBooks(1));
+        limitEl.addEventListener('change', () => loadBooks(1));
+        prevBtn.addEventListener('click', () => { if (state.page > 1) loadBooks(state.page - 1); });
+        nextBtn.addEventListener('click', () => { if (state.page * state.limit < state.total) loadBooks(state.page + 1); });
+
+        // initial load
+        loadBooks(1);
+      }catch(err){ console.warn('Erro carregando livros', err); }
+    }
+
+    // try loading dynamic list after page load
+    window.addEventListener('load', loadBooks);
+  </script>
+</BaseLayout>

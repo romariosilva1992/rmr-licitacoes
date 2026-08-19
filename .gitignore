@@ -1,0 +1,14 @@
+node_modules/
+.astro/
+__pycache__/
+dist/
+.env
+.env.local
+server/node_modules/
+server/uploads/
+server/.env
+.DS_Store
+.vscode/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*

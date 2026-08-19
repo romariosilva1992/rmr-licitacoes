@@ -1,0 +1,92 @@
+---
+---
+<form id="upload-form" class="bg-white p-6 rounded shadow-md border" method="post" action="/api/upload" enctype="multipart/form-data">
+  <div class="grid grid-cols-1 gap-4">
+    <label class="block">
+      <span class="text-sm font-medium">Título</span>
+      <input name="title" required class="mt-1 block w-full border rounded px-3 py-2" />
+    </label>
+
+    <label class="block">
+      <span class="text-sm font-medium">Autor</span>
+      <input name="author" required class="mt-1 block w-full border rounded px-3 py-2" />
+    </label>
+
+    <div class="grid grid-cols-2 gap-4">
+      <label class="block">
+        <span class="text-sm font-medium">Ano</span>
+        <input name="year" class="mt-1 block w-full border rounded px-3 py-2" />
+      </label>
+      <label class="block">
+        <span class="text-sm font-medium">Gênero</span>
+        <input name="genre" class="mt-1 block w-full border rounded px-3 py-2" />
+      </label>
+    </div>
+
+    <label class="block">
+      <span class="text-sm font-medium">Arquivo (PDF / EPUB)</span>
+      <input type="file" name="file" accept="application/pdf,application/epub+zip" class="mt-1 block w-full" required />
+    </label>
+
+    <div class="flex gap-3 items-center">
+      <button id="upload-btn" type="submit" class="px-4 py-2 bg-stone-800 text-white rounded">Enviar</button>
+      <span id="upload-status" class="text-sm text-stone-600"></span>
+    </div>
+  </div>
+</form>
+
+<script type="module">
+  import { getToken } from '../utils/auth.js';
+
+  const form = document.getElementById('upload-form');
+  const statusEl = document.getElementById('upload-status');
+  const uploadBtn = document.getElementById('upload-btn');
+
+  // progress bar
+  const progressWrap = document.createElement('div');
+  progressWrap.className = 'w-full bg-stone-200 h-2 rounded overflow-hidden mt-2';
+  const progressBar = document.createElement('div');
+  progressBar.className = 'h-2 bg-emerald-500 w-0';
+  progressWrap.appendChild(progressBar);
+  form.appendChild(progressWrap);
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    statusEl.textContent = 'Enviando...';
+    uploadBtn.disabled = true;
+    const fd = new FormData(form);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/upload');
+    const token = getToken();
+    if (token) xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+
+    xhr.upload.addEventListener('progress', (ev) => {
+      if (ev.lengthComputable) {
+        const pct = Math.round((ev.loaded / ev.total) * 100);
+        progressBar.style.width = pct + '%';
+        statusEl.textContent = 'Enviando... ' + pct + '%';
+      }
+    });
+
+    xhr.onreadystatechange = () => {
+      if (xhr.readyState !== 4) return;
+      uploadBtn.disabled = false;
+      try {
+        const data = JSON.parse(xhr.responseText || '{}');
+        if (xhr.status >= 200 && xhr.status < 300) {
+          statusEl.innerHTML = 'Enviado com sucesso! ID: ' + (data.id || '') + (data.filename ? ` — <a href="/uploads/${data.filename}" target="_blank">ver arquivo</a>` : '');
+          form.reset();
+          progressBar.style.width = '0%';
+        } else {
+          statusEl.textContent = data.error || 'Erro no envio';
+        }
+      } catch (err) {
+        statusEl.textContent = 'Resposta inválida do servidor';
+      }
+    };
+
+    xhr.onerror = () => { uploadBtn.disabled = false; statusEl.textContent = 'Erro de rede durante upload'; };
+    xhr.send(fd);
+  });
+</script>

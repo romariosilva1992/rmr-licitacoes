@@ -1,0 +1,29 @@
+---
+---
+<header class="w-full bg-white shadow-sm border-b">
+  <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+    <a href="/" class="text-xl font-bold focus-visible:underline">Meu Portal de Leitura</a>
+    <nav class="flex items-center gap-4" aria-label="menu principal">
+      <a href="/" class="text-sm text-stone-700 hover:underline focus-visible:ring">Início</a>
+      <a href="/login" class="text-sm text-stone-700 hover:underline focus-visible:ring">Entrar</a>
+      <a href="/admin/login" class="text-sm text-stone-700 hover:underline focus-visible:ring">Admin</a>
+    </nav>
+    <div class="ml-4">
+      <button id="logout-btn" class="hidden px-3 py-1 bg-stone-800 text-white rounded focus-visible:ring">Sair</button>
+    </div>
+  </div>
+</header>
+
+<script type="module">
+  const logoutBtn = document.getElementById('logout-btn');
+  function setAuthState() {
+    const token = localStorage.getItem('token');
+    if (token) {
+      logoutBtn.classList.remove('hidden');
+    } else {
+      logoutBtn.classList.add('hidden');
+    }
+  }
+  logoutBtn.addEventListener('click', () => { localStorage.removeItem('token'); setAuthState(); window.location.href = '/'; });
+  setAuthState();
+</script>

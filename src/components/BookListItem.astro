@@ -1,0 +1,35 @@
+---
+const { book } = Astro.props;
+---
+
+<article class="book-list-item flex gap-4 items-start p-4 bg-white rounded-lg shadow-sm">
+  <div class="w-28 flex-shrink-0">
+    <a href={book.file || '#'} target="_blank" rel="noopener noreferrer" class="block rounded overflow-hidden focus-visible:ring">
+      <div class="aspect-[2/3] bg-stone-100 overflow-hidden rounded">
+        <img src={book.cover} alt={`Capa de ${book.title}`} class="cover-img" />
+      </div>
+    </a>
+  </div>
+  <div class="flex-1">
+    <h3 class="text-lg font-semibold"><a class="hover:underline" href={book.file || '#'} target="_blank" rel="noopener noreferrer">{book.title}</a></h3>
+    <p class="text-sm text-stone-600 mt-1">{book.author || '—'}</p>
+    <div class="mt-3 flex flex-wrap items-center gap-3 text-sm text-stone-500">
+      <span class="px-2 py-1 rounded bg-stone-100">{book.genre || '—'}</span>
+      <span class="px-2 py-1 rounded bg-stone-100">{book.year || '—'}</span>
+    </div>
+    <p class="mt-3 text-sm text-stone-500 truncate-2">{book.description || ''}</p>
+    <div class="mt-4 flex items-center gap-3">
+      <button class="px-3 py-1 bg-emerald-600 text-white rounded read-btn" type="button">Ler</button>
+      {book.filename ? (<a class="px-3 py-1 border rounded text-sm" href={`/uploads/${book.filename}`} target="_blank">Download</a>) : null}
+    </div>
+  </div>
+</article>
+
+<script type="module">
+  // Attach reader open handler
+  const el = document.currentScript.previousElementSibling;
+  if (el) {
+    const btn = el.querySelector('.read-btn');
+    btn && btn.addEventListener('click', () => window.dispatchEvent(new CustomEvent('open-reader', { detail: book })));
+  }
+</script>

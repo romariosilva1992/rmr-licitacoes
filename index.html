@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="RMR Licitacoes: oportunidades publicas com resumos inteligentes." />
+    <title>RMR Licitacoes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root { --ink: #172033; --muted: #64748b; --paper: #f7f9fc; --line: #e2e8f0; --brand: #0f766e; --brand-dark: #115e59; --accent: #f59e0b; }
+      * { box-sizing: border-box; }
+      body { margin: 0; color: var(--ink); background: var(--paper); font-family: Inter, sans-serif; }
+      header { color: white; background: linear-gradient(120deg, #0f766e, #155e75); }
+      .wrap { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
+      .hero { padding: 56px 0 40px; }
+      .eyebrow { margin: 0 0 12px; color: #a7f3d0; font-size: .78rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      h1 { max-width: 700px; margin: 0; font-size: clamp(2rem, 5vw, 4.2rem); line-height: 1.04; letter-spacing: -.05em; }
+      .hero p { max-width: 620px; margin: 20px 0 0; color: #d1fae5; line-height: 1.6; }
+      main { padding: 28px 0 64px; }
+      .toolbar { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+      .search { width: 100%; padding: 15px 18px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: white; font: inherit; box-shadow: 0 8px 24px rgba(15, 23, 42, .05); }
+      .count { flex: 0 0 auto; color: var(--muted); font-size: .9rem; }
+      .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      .card { padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: white; box-shadow: 0 8px 24px rgba(15, 23, 42, .05); transition: transform .2s ease, box-shadow .2s ease; }
+      .card:hover { transform: translateY(-3px); box-shadow: 0 14px 32px rgba(15, 23, 42, .1); }
+      .card h2 { margin: 0 0 14px; font-size: 1.08rem; line-height: 1.35; }
+      .card h2 a { color: inherit; text-decoration: none; }
+      .card h2 a:hover { color: var(--brand); }
+      .meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; }
+      .meta dt { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; }
+      .meta dd { margin: 4px 0 0; font-size: .9rem; font-weight: 600; }
+      .summary { margin: 0; color: #475569; font-size: .92rem; line-height: 1.6; }
+      .empty { grid-column: 1 / -1; padding: 48px 20px; border: 1px dashed #cbd5e1; border-radius: 12px; color: var(--muted); text-align: center; background: white; }
+      footer { padding: 24px 0; color: var(--muted); font-size: .85rem; }
+      @media (max-width: 700px) { .toolbar { display: block; } .count { display: block; margin-top: 10px; } .grid { grid-template-columns: 1fr; } .hero { padding-top: 40px; } }
+    </style>
+  </head>
+  <body>
+    <header><div class="wrap hero"><p class="eyebrow">RMR Licitacoes</p><h1>Oportunidades publicas, organizadas para decidir melhor.</h1><p>Busca instantanea por titulo, orgao, modalidade, localizacao e resumo gerado por IA.</p></div></header>
+    <main class="wrap">
+      <div class="toolbar"><input id="busca" class="search" type="search" placeholder="Buscar licitacoes..." aria-label="Buscar licitacoes" /><span id="contador" class="count" aria-live="polite"></span></div>
+      <section id="lista" class="grid" aria-live="polite"></section>
+    </main>
+    <footer class="wrap">Dados atualizados automaticamente pelo RMR Licitacoes.</footer>
+    <script>
+      const lista = document.querySelector('#lista');
+      const busca = document.querySelector('#busca');
+      const contador = document.querySelector('#contador');
+      let licitacoes = [];
+      const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
+      const formatDate = (value) => { if (!value) return 'Nao informado'; const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); };
+      function render() {
+        const query = busca.value.trim().toLocaleLowerCase();
+        const filtered = licitacoes.filter((item) => Object.values(item).some((value) => String(value ?? '').toLocaleLowerCase().includes(query)));
+        contador.textContent = `${filtered.length} oportunidade${filtered.length === 1 ? '' : 's'}`;
+        lista.innerHTML = filtered.length ? filtered.map((item) => `<article class="card"><h2><a href="${escapeHtml(item.url || '#')}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.titulo || 'Licitacao sem titulo')}</a></h2><dl class="meta"><div><dt>Orgao</dt><dd>${escapeHtml(item.orgao || 'Nao informado')}</dd></div><div><dt>Modalidade</dt><dd>${escapeHtml(item.modalidade || 'Nao informado')}</dd></div><div><dt>Localizacao</dt><dd>${escapeHtml(item.localizacao || 'Nao informado')}</dd></div><div><dt>Abertura</dt><dd>${escapeHtml(formatDate(item.data_abertura))}</dd></div></dl><p class="summary">${escapeHtml(item.resumo_ia || 'Resumo ainda nao disponivel.')}</p></article>`).join('') : '<p class="empty">Nenhuma licitacao encontrada para esta busca.</p>';
+      }
+      fetch('dados.json').then((response) => { if (!response.ok) throw new Error('Falha ao carregar dados.json'); return response.json(); }).then((data) => { licitacoes = Array.isArray(data) ? data : []; render(); }).catch(() => { lista.innerHTML = '<p class="empty">Nao foi possivel carregar os dados agora.</p>'; contador.textContent = ''; });
+      busca.addEventListener('input', render);
+    </script>
+  </body>
+</html>

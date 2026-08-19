@@ -1,0 +1,100 @@
+---
+---
+<section class="mt-12 max-w-3xl">
+  <h2 class="text-2xl font-semibold mb-4">Conversa Global</h2>
+  <div id="global-chat" class="bg-white p-4 rounded shadow">
+    <div class="mb-3 flex gap-2">
+      <button data-lang="pt" class="lang-btn px-3 py-1 rounded bg-stone-100">PT</button>
+      <button data-lang="en" class="lang-btn px-3 py-1 rounded bg-stone-100">EN</button>
+      <button data-lang="es" class="lang-btn px-3 py-1 rounded bg-stone-100">ES</button>
+      <div class="ml-auto" id="social-login-buttons"></div>
+    </div>
+
+    <div id="messages" class="max-h-60 overflow-auto mb-3 text-sm"></div>
+
+    <div class="flex gap-2">
+      <input id="chat-input" class="flex-1 border rounded px-3 py-2" placeholder="Escreva uma mensagem..." />
+      <button id="chat-send" class="px-4 py-2 bg-emerald-600 text-white rounded">Enviar</button>
+    </div>
+    <p id="chat-msg" class="text-sm mt-2 text-stone-600"></p>
+  </div>
+
+  <script type="module">
+    import { getToken, authFetch } from '../utils/auth.js';
+
+    const container = document.getElementById('global-chat');
+    const msgsEl = document.getElementById('messages');
+    const input = document.getElementById('chat-input');
+    const sendBtn = document.getElementById('chat-send');
+    const msgEl = document.getElementById('chat-msg');
+    const langBtns = Array.from(container.querySelectorAll('.lang-btn'));
+    const socialWrap = document.getElementById('social-login-buttons');
+
+    let lang = 'pt';
+
+    async function loadConfig() {
+      try {
+        const res = await fetch('/api/auth/config');
+        const j = await res.json();
+        renderSocialButtons(j);
+      } catch (e) { /* ignore */ }
+    }
+
+    function renderSocialButtons(cfg) {
+      socialWrap.innerHTML = '';
+      if (cfg.google) {
+        const b = document.createElement('a');
+        b.href = '/api/auth/oauth/google';
+        b.className = 'px-3 py-1 bg-red-500 text-white rounded';
+        b.textContent = 'Entrar com Google';
+        socialWrap.appendChild(b);
+      }
+      if (cfg.facebook) {
+        const b = document.createElement('a');
+        b.href = '/api/auth/oauth/facebook';
+        b.className = 'px-3 py-1 bg-blue-600 text-white rounded ml-2';
+        b.textContent = 'Entrar com Facebook';
+        socialWrap.appendChild(b);
+      }
+    }
+
+    async function loadMessages() {
+      try {
+        const res = await fetch('/api/conversations?lang=' + encodeURIComponent(lang) + '&limit=100');
+        if (!res.ok) return;
+        const rows = await res.json();
+        msgsEl.innerHTML = rows.map(r => `<div class="border-b py-2"><strong>${r.user_name || 'Anon'}</strong> <span class="text-stone-500 text-xs">${new Date(r.created_at).toLocaleString()}</span><div class="mt-1">${escapeHtml(r.message)}</div></div>`).join('');
+        msgsEl.scrollTop = msgsEl.scrollHeight;
+      } catch (e) { console.warn('load messages', e); }
+    }
+
+    function escapeHtml(s) {
+      if (!s) return '';
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    langBtns.forEach(b => b.addEventListener('click', (e) => { lang = b.getAttribute('data-lang') || 'pt'; langBtns.forEach(x=>x.classList.remove('bg-stone-300')); b.classList.add('bg-stone-300'); loadMessages(); }));
+
+    sendBtn.addEventListener('click', async () => {
+      msgEl.textContent = '';
+      const text = input.value.trim();
+      if (!text) { msgEl.textContent = 'Digite uma mensagem.'; return; }
+      try {
+        const res = await authFetch('/api/conversations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: lang, message: text }) });
+        const j = await res.json();
+        if (res.ok) {
+          input.value = '';
+          loadMessages();
+        } else {
+          msgEl.textContent = j.error || 'Erro ao postar. Faça login com redes sociais.';
+        }
+      } catch (e) { msgEl.textContent = 'Erro de rede'; }
+    });
+
+    // On load
+    loadConfig();
+    loadMessages();
+    // Poll for new messages
+    setInterval(loadMessages, 15 * 1000);
+  </script>
+</section>
